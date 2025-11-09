@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Full-Stack Pop!_OS Task</title>
+    <style>
+        :root {
+            --bg-color: #1a1a1d;
+            --card-color: #2c2c31;
+            --text-color: #e6eef6;
+            --muted-color: #94a3b8;
+            --accent-color: #48a9dc;
+            --success-color: #4caf50;
+            --error-color: #f44336;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--card-color);
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #fff;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--muted-color);
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: var(--bg-color);
+            border: 1px solid #444;
+            border-radius: 4px;
+            color: var(--text-color);
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: var(--accent-color);
+            border: none;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        button:hover {
+            background-color: #3a8db8;
+        }
+
+        #dashboard button {
+            background-color: #6c757d;
+        }
+        #dashboard button:hover {
+            background-color: #5a6268;
+        }
+
+        .hidden {
+            display: none;
+        }
+        
+        #status-message {
+            text-align: center;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        #status-message.success {
+            background-color: var(--success-color);
+            color: #fff;
+        }
+
+        #status-message.error {
+            background-color: var(--error-color);
+            color: #fff;
+        }
+
+        #profile-info, #api-data {
+            background-color: var(--bg-color);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            white-space: pre-wrap; /* To format JSON nicely */
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="auth-container">
+            <div id="register-form-container">
+                <h2>Register for Pop!_OS Account</h2>
+                <form id="register-form">
+                    <div class="form-group">
+                        <label for="register-name">Name</label>
+                        <input type="text" id="register-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-email">Email</label>
+                        <input type="email" id="register-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password">Password</label>
+                        <input type="password" id="register-password" required>
+                    </div>
+                    <button type="submit">Register</button>
+                </form>
+                <p style="text-align: center; margin-top: 1rem;">Already have an account? <a href="#" onclick="toggleForms()">Login</a></p>
+            </div>
+
+            <div id="login-form-container" class="hidden">
+                <h2>Login</h2>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" required>
+                    </div>
+                    <button type="submit">Login</button>
+                </form>
+                <p style="text-align: center; margin-top: 1rem;">Don't have an account? <a href="#" onclick="toggleForms()">Register</a></p>
+            </div>
+        </div>
+
+        <div id="dashboard" class="hidden">
+            <h2>Dashboard</h2>
+            <p>You are logged in! You can now access protected resources.</p>
+            <button id="get-profile-btn">Get My Profile</button>
+            <div id="profile-info" class="hidden"></div>
+
+            <button id="get-api-data-btn" style="margin-top: 1rem;">Fetch External API Data</button>
+            <div id="api-data" class="hidden"></div>
+
+            <button id="logout-btn" style="margin-top: 1rem; background-color: var(--error-color);">Logout</button>
+        </div>
+
+        <div id="status-message" class="hidden"></div>
+    </div>
+
+    <script>
+        // The URL for your running backend API
+        const API_URL = 'http://localhost:5000';
+
+        // DOM Elements
+        const authContainer = document.getElementById('auth-container');
+        const dashboard = document.getElementById('dashboard');
+        const registerFormContainer = document.getElementById('register-form-container');
+        const loginFormContainer = document.getElementById('login-form-container');
+        const registerForm = document.getElementById('register-form');
+        const loginForm = document.getElementById('login-form');
+        const getProfileBtn = document.getElementById('get-profile-btn');
+        const getApiDataBtn = document.getElementById('get-api-data-btn');
+        const logoutBtn = document.getElementById('logout-btn');
+        const profileInfo = document.getElementById('profile-info');
+        const apiData = document.getElementById('api-data');
+        const statusMessage = document.getElementById('status-message');
+
+        // --- UTILITY FUNCTIONS ---
+        function toggleForms() {
+            registerFormContainer.classList.toggle('hidden');
+            loginFormContainer.classList.toggle('hidden');
+        }
+
+        function showStatus(message, isError = false) {
+            statusMessage.textContent = message;
+            statusMessage.className = isError ? 'error' : 'success';
+            setTimeout(() => {
+                statusMessage.className = 'hidden';
+            }, 3000);
+        }
+
+        function updateUIForLogin() {
+            authContainer.classList.add('hidden');
+            dashboard.classList.remove('hidden');
+        }
+
+        function updateUIForLogout() {
+            authContainer.classList.remove('hidden');
+            dashboard.classList.add('hidden');
+            profileInfo.classList.add('hidden');
+            apiData.classList.add('hidden');
+        }
+
+        // --- API CALLS ---
+        async function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+
+            try {
+                const response = await fetch(`${API_URL}/api/users/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password }),
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message);
+                
+                localStorage.setItem('token', data.token);
+                updateUIForLogin();
+                showStatus('Registration successful!');
+            } catch (error) {
+                showStatus(error.message, true);
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const response = await fetch(`${API_URL}/api/users/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password }),
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message);
+                
+                localStorage.setItem('token', data.token);
+                updateUIForLogin();
+                showStatus('Login successful!');
+            } catch (error) {
+                showStatus(error.message, true);
+            }
+        }
+
+        async function fetchProfile() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                showStatus('You must be logged in to see your profile.', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/users/profile`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message);
+                
+                profileInfo.textContent = JSON.stringify(data, null, 2);
+                profileInfo.classList.remove('hidden');
+
+            } catch (error) {
+                showStatus(error.message, true);
+            }
+        }
+
+        async function fetchExternalApiData() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                showStatus('You must be logged in.', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/external/data`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message);
+                
+                apiData.textContent = JSON.stringify(data, null, 2);
+                apiData.classList.remove('hidden');
+
+            } catch (error) {
+                showStatus(error.message, true);
+            }
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('token');
+            updateUIForLogout();
+            showStatus('You have been logged out.');
+        }
+
+        // --- EVENT LISTENERS ---
+        registerForm.addEventListener('submit', handleRegister);
+        loginForm.addEventListener('submit', handleLogin);
+        getProfileBtn.addEventListener('click', fetchProfile);
+        getApiDataBtn.addEventListener('click', fetchExternalApiData);
+        logoutBtn.addEventListener('click', handleLogout);
+
+        // --- INITIAL CHECK ON PAGE LOAD ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            if (token) {
+                updateUIForLogin();
+            } else {
+                updateUIForLogout();
+            }
+        });
+    </script>
+</body>
+</html>
